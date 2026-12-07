@@ -1,177 +1,568 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Fortinet FortiGate",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "FortiGate firewalls: presence of your devices, CPU, memory, sessions and FortiOS version.",
+    "fr": "Pare-feu FortiGate : présence de vos appareils, processeur, mémoire, sessions et version de FortiOS.",
+    "de": "FortiGate-Firewalls: Anwesenheit deiner Geräte, CPU, Speicher, Sitzungen und FortiOS-Version.",
+    "es": "Cortafuegos FortiGate: presencia de sus dispositivos, procesador, memoria, sesiones y FortiOS."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-fortinet:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-fortinet/main/cover.png",
+  "categories": ["network"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your FortiGate",
+        "fr": "Votre FortiGate",
+        "de": "Dein FortiGate",
+        "es": "Su FortiGate"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "FortiGate under FortiOS 6.x or 7.x, read through its REST API. Create a REST API administrator with a read-only access profile, and add the address of Gladys to its trusted hosts.",
+        "fr": "FortiGate sous FortiOS 6.x ou 7.x, lu par son API REST. Créez un administrateur REST API avec un profil d'accès en lecture seule, et ajoutez l'adresse de Gladys à ses hôtes de confiance.",
+        "de": "FortiGate mit FortiOS 6.x oder 7.x, gelesen über seine REST-API. Erstelle einen REST-API-Administrator mit einem schreibgeschützten Zugriffsprofil und füge die Adresse von Gladys zu seinen vertrauenswürdigen Hosts hinzu.",
+        "es": "FortiGate con FortiOS 6.x o 7.x, leído por su API REST. Cree un administrador REST API con un perfil de acceso de solo lectura y añada la dirección de Gladys a sus hosts de confianza."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://docs.fortinet.com/document/fortigate/7.6.0/administration-guide/399023/rest-api-administrator",
+          "label": {
+            "en": "Create a REST API administrator",
+            "fr": "Créer un administrateur REST API",
+            "de": "REST-API-Administrator erstellen",
+            "es": "Crear un administrador REST API"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "FortiGate address",
+        "fr": "Adresse du FortiGate",
+        "de": "Adresse des FortiGate",
+        "es": "Dirección del FortiGate"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "description": {
+        "en": "The local IP address or host name of the FortiGate. HTTPS unless you type http://.",
+        "fr": "L'adresse IP locale ou le nom d'hôte du FortiGate. HTTPS sauf si vous tapez http://.",
+        "de": "Die lokale IP-Adresse oder der Hostname des FortiGate. HTTPS, außer du gibst http:// ein.",
+        "es": "La dirección IP local o el nombre de host del FortiGate. HTTPS salvo que escriba http://."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.99",
+        "fr": "ex. 192.168.1.99",
+        "de": "z. B. 192.168.1.99",
+        "es": "p. ej. 192.168.1.99"
+      },
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "default": ""
     },
     {
-      "key": "longitude",
+      "key": "port",
       "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "label": {
+        "en": "HTTPS port",
+        "fr": "Port HTTPS",
+        "de": "HTTPS-Port",
+        "es": "Puerto HTTPS"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "description": {
+        "en": "The port of the admin interface (admin-sport), 443 unless changed.",
+        "fr": "Le port de l'interface d'administration (admin-sport), 443 sauf modification.",
+        "de": "Der Port der Verwaltungsoberfläche (admin-sport), 443, sofern nicht geändert.",
+        "es": "El puerto de la interfaz de administración (admin-sport), 443 salvo cambio."
+      },
       "required": false,
-      "default": "celsius",
+      "default": 443,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "api_token",
+      "type": "secret",
+      "label": {
+        "en": "API token",
+        "fr": "Jeton d'API",
+        "de": "API-Token",
+        "es": "Token de API"
+      },
+      "description": {
+        "en": "Shown once when the REST API administrator is created (System > Administrators).",
+        "fr": "Affiché une seule fois à la création de l'administrateur REST API (System > Administrators).",
+        "de": "Wird einmal beim Erstellen des REST-API-Administrators angezeigt (System > Administrators).",
+        "es": "Se muestra una sola vez al crear el administrador REST API (System > Administrators)."
+      },
+      "required": false
+    },
+    {
+      "key": "allow_self_signed",
+      "type": "boolean",
+      "label": {
+        "en": "Accept a self-signed certificate",
+        "fr": "Accepter un certificat auto-signé",
+        "de": "Selbstsigniertes Zertifikat akzeptieren",
+        "es": "Aceptar un certificado autofirmado"
+      },
+      "description": {
+        "en": "A FortiGate serves its admin interface with its own factory certificate unless you installed another one. Untick to verify the certificate.",
+        "fr": "Un FortiGate sert son interface d'administration avec son certificat d'usine si vous n'en avez pas installé d'autre. Décochez pour vérifier le certificat.",
+        "de": "Ein FortiGate liefert seine Verwaltungsoberfläche mit seinem Werkszertifikat aus, wenn du kein anderes installiert hast. Deaktiviere es, um das Zertifikat zu prüfen.",
+        "es": "Un FortiGate sirve su interfaz de administración con su certificado de fábrica si no ha instalado otro. Desmárquelo para verificar el certificado."
+      },
+      "required": false,
+      "default": false
+    },
+    {
+      "key": "vdom",
+      "type": "string",
+      "label": {
+        "en": "VDOM",
+        "fr": "VDOM",
+        "de": "VDOM",
+        "es": "VDOM"
+      },
+      "description": {
+        "en": "Only with virtual domains: the VDOM whose devices to read. Empty: the default VDOM of the administrator.",
+        "fr": "Seulement avec des domaines virtuels : le VDOM dont lire les appareils. Vide : le VDOM par défaut de l'administrateur.",
+        "de": "Nur mit virtuellen Domänen: die VDOM, deren Geräte gelesen werden. Leer: die Standard-VDOM des Administrators.",
+        "es": "Solo con dominios virtuales: el VDOM cuyos dispositivos leer. Vacío: el VDOM por defecto del administrador."
+      },
+      "placeholder": {
+        "en": "e.g. root",
+        "fr": "ex. root",
+        "de": "z. B. root",
+        "es": "p. ej. root"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often the FortiGate is read (three requests).",
+        "fr": "Fréquence de lecture du FortiGate (trois requêtes).",
+        "de": "Wie oft das FortiGate gelesen wird (drei Anfragen).",
+        "es": "Con qué frecuencia se lee el FortiGate (tres peticiones)."
+      },
+      "required": false,
+      "default": "30",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "10",
+          "label": {
+            "en": "10 seconds",
+            "fr": "10 secondes",
+            "de": "10 Sekunden",
+            "es": "10 segundos"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 seconds",
+            "fr": "15 secondes",
+            "de": "15 Sekunden",
+            "es": "15 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "presence_section",
+      "type": "section",
+      "label": {
+        "en": "Presence",
+        "fr": "Présence",
+        "de": "Anwesenheit",
+        "es": "Presencia"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Add the devices to follow from the Discovery tab: it lists the device inventory of the FortiGate. Each one becomes a presence sensor, present while FortiOS sees it online.",
+        "fr": "Ajoutez les appareils à suivre depuis l'onglet Découverte : il liste l'inventaire des appareils du FortiGate. Chacun devient un capteur de présence, présent tant que FortiOS le voit en ligne.",
+        "de": "Füge die zu verfolgenden Geräte im Tab „Entdecken“ hinzu: Er listet das Geräteinventar des FortiGate. Jedes wird ein Anwesenheitssensor, anwesend, solange FortiOS es online sieht.",
+        "es": "Añada los dispositivos que quiera seguir desde la pestaña Descubrir: muestra el inventario de dispositivos del FortiGate. Cada uno se convierte en un sensor de presencia, presente mientras FortiOS lo ve en línea."
+      }
+    },
+    {
+      "key": "away_delay",
+      "type": "number",
+      "label": {
+        "en": "Departure delay (minutes)",
+        "fr": "Délai de départ (minutes)",
+        "de": "Abwesenheitsverzögerung (Minuten)",
+        "es": "Retraso de salida (minutos)"
+      },
+      "description": {
+        "en": "A device no longer online counts as away only after this delay: a phone asleep leaves the Wi-Fi for a few minutes.",
+        "fr": "Un appareil qui n'est plus en ligne ne compte comme absent qu'après ce délai : un téléphone en veille quitte le Wi-Fi quelques minutes.",
+        "de": "Ein Gerät, das nicht mehr online ist, gilt erst nach dieser Zeit als abwesend: Ein schlafendes Handy verlässt das WLAN für einige Minuten.",
+        "es": "Un dispositivo que ya no está en línea cuenta como ausente solo tras este retraso: un teléfono en reposo deja el Wi-Fi unos minutos."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 5,
+      "min": 0,
+      "max": 60
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
+      "description": {
+        "en": "Language of the device and feature names, set when a device is added.",
+        "fr": "Langue des noms d'appareils et de fonctionnalités, fixés à l'ajout d'un appareil.",
+        "de": "Sprache der Geräte- und Funktionsnamen, beim Hinzufügen eines Geräts festgelegt.",
+        "es": "Idioma de los nombres de dispositivos y funciones, fijados al añadir un dispositivo."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "description": {
+        "en": "Reads the FortiGate and reports what it finds, and what the token may not read.",
+        "fr": "Lit le FortiGate et indique ce qu'il trouve, et ce que le jeton ne peut pas lire.",
+        "de": "Liest das FortiGate und meldet, was es findet und was das Token nicht lesen darf.",
+        "es": "Lee el FortiGate e indica lo que encuentra y lo que el token no puede leer."
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "unknown_device_connected",
+      "label": {
+        "en": "Unknown device connected",
+        "fr": "Appareil inconnu connecté",
+        "de": "Unbekanntes Gerät verbunden",
+        "es": "Dispositivo desconocido conectado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A MAC address never seen before appears online in the device inventory of the FortiGate.",
+        "fr": "Une adresse MAC jamais vue apparaît en ligne dans l'inventaire des appareils du FortiGate.",
+        "de": "Eine noch nie gesehene MAC-Adresse erscheint online im Geräteinventar des FortiGate.",
+        "es": "Una dirección MAC nunca vista aparece en línea en el inventario de dispositivos del FortiGate."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "key": "interface",
+          "type": "string",
+          "label": {
+            "en": "Interface (empty: any)",
+            "fr": "Interface (vide : toutes)",
+            "de": "Schnittstelle (leer: beliebig)",
+            "es": "Interfaz (vacío: cualquiera)"
+          },
+          "placeholder": {
+            "en": "e.g. internal",
+            "fr": "ex. internal",
+            "de": "z. B. internal",
+            "es": "p. ej. internal"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "mac",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "MAC address",
+            "fr": "Adresse MAC",
+            "de": "MAC-Adresse",
+            "es": "Dirección MAC"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "IP address",
+            "fr": "Adresse IP",
+            "de": "IP-Adresse",
+            "es": "Dirección IP"
+          }
+        },
+        {
+          "key": "host_name",
+          "type": "string",
+          "label": {
+            "en": "Host name",
+            "fr": "Nom d'hôte",
+            "de": "Hostname",
+            "es": "Nombre de host"
+          }
+        },
+        {
+          "key": "interface",
+          "type": "string",
+          "label": {
+            "en": "Interface",
+            "fr": "Interface",
+            "de": "Schnittstelle",
+            "es": "Interfaz"
+          }
+        }
+      ]
+    },
+    {
+      "key": "fortigate_unreachable",
+      "label": {
+        "en": "FortiGate unreachable",
+        "fr": "FortiGate injoignable",
+        "de": "FortiGate nicht erreichbar",
+        "es": "FortiGate inaccesible"
+      },
+      "description": {
+        "en": "The FortiGate no longer answers, two readings in a row (power cut, reboot, network).",
+        "fr": "Le FortiGate ne répond plus, deux lectures de suite (coupure, redémarrage, réseau).",
+        "de": "Das FortiGate antwortet nicht mehr, zwei Abfragen in Folge (Stromausfall, Neustart, Netzwerk).",
+        "es": "El FortiGate ya no responde, dos lecturas seguidas (corte, reinicio, red)."
+      },
+      "variables": [
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "fortigate_back",
+      "label": {
+        "en": "FortiGate reachable again",
+        "fr": "FortiGate de nouveau joignable",
+        "de": "FortiGate wieder erreichbar",
+        "es": "FortiGate accesible de nuevo"
+      },
+      "description": {
+        "en": "The FortiGate answers again after being unreachable, with the length of the outage.",
+        "fr": "Le FortiGate répond de nouveau après avoir été injoignable, avec la durée de la coupure.",
+        "de": "Das FortiGate antwortet wieder, nachdem es nicht erreichbar war, mit der Dauer des Ausfalls.",
+        "es": "El FortiGate vuelve a responder tras estar inaccesible, con la duración del corte."
+      },
+      "variables": [
+        {
+          "key": "down_minutes",
+          "type": "number",
+          "label": {
+            "en": "Outage (minutes)",
+            "fr": "Coupure (minutes)",
+            "de": "Ausfall (Minuten)",
+            "es": "Corte (minutos)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "get_present_devices",
+      "label": {
+        "en": "Who is home (FortiGate)",
+        "fr": "Qui est là (FortiGate)",
+        "de": "Wer ist da (FortiGate)",
+        "es": "Quién está en casa (FortiGate)"
       },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
+      "description": {
+        "en": "Reads the FortiGate now and gives how many followed devices are present, and their names.",
+        "fr": "Lit le FortiGate maintenant et donne combien d'appareils suivis sont présents, et leurs noms.",
+        "de": "Liest das FortiGate jetzt und gibt an, wie viele verfolgte Geräte anwesend sind, und ihre Namen.",
+        "es": "Lee el FortiGate ahora e indica cuántos dispositivos seguidos están presentes, y sus nombres."
+      },
+      "timeout_seconds": 30,
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "count",
+          "type": "number",
+          "label": {
+            "en": "Devices present",
+            "fr": "Appareils présents",
+            "de": "Anwesende Geräte",
+            "es": "Dispositivos presentes"
+          }
+        },
+        {
+          "key": "names",
+          "type": "string",
+          "label": {
+            "en": "Names of the present devices",
+            "fr": "Noms des appareils présents",
+            "de": "Namen der anwesenden Geräte",
+            "es": "Nombres de los dispositivos presentes"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "fortigate",
+      "label": {
+        "en": "FortiGate",
+        "fr": "FortiGate",
+        "de": "FortiGate",
+        "es": "FortiGate"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "CPU, memory and sessions of the FortiGate, FortiOS version, devices online.",
+        "fr": "Processeur, mémoire et sessions du FortiGate, version de FortiOS, appareils en ligne.",
+        "de": "CPU, Speicher und Sitzungen des FortiGate, FortiOS-Version, Geräte online.",
+        "es": "Procesador, memoria y sesiones del FortiGate, versión de FortiOS, dispositivos en línea."
+      },
+      "icon": "shield",
+      "settings": [
+        {
+          "key": "show_details",
+          "type": "boolean",
+          "label": {
+            "en": "Show version, model and devices online",
+            "fr": "Afficher version, modèle et appareils en ligne",
+            "de": "Version, Modell und Geräte online anzeigen",
+            "es": "Mostrar versión, modelo y dispositivos en línea"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "key": "presence",
+      "label": {
+        "en": "Devices at home",
+        "fr": "Appareils présents",
+        "de": "Anwesende Geräte",
+        "es": "Dispositivos presentes"
+      },
+      "description": {
+        "en": "The devices followed as presence sensors, present first.",
+        "fr": "Les appareils suivis comme capteurs de présence, présents d'abord.",
+        "de": "Die als Anwesenheitssensoren verfolgten Geräte, anwesende zuerst.",
+        "es": "Los dispositivos seguidos como sensores de presencia, presentes primero."
+      },
+      "icon": "users",
+      "settings": [
+        {
+          "key": "show",
+          "type": "select",
+          "label": {
+            "en": "Show",
+            "fr": "Afficher",
+            "de": "Anzeigen",
+            "es": "Mostrar"
+          },
+          "required": false,
+          "default": "all",
+          "options": [
+            {
+              "value": "all",
+              "label": {
+                "en": "Every followed device",
+                "fr": "Tous les appareils suivis",
+                "de": "Alle verfolgten Geräte",
+                "es": "Todos los dispositivos seguidos"
+              }
+            },
+            {
+              "value": "present",
+              "label": {
+                "en": "Present devices only",
+                "fr": "Les présents seulement",
+                "de": "Nur anwesende Geräte",
+                "es": "Solo los presentes"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,238 @@
+{
+  "/monitor/system/status": {
+    "http_method": "GET",
+    "results": {
+      "model_name": "FortiGate",
+      "model_number": "60F",
+      "model": "FGT60F",
+      "hostname": "FGT-HOME",
+      "log_disk_status": "available"
+    },
+    "vdom": "root",
+    "path": "system",
+    "name": "status",
+    "action": "",
+    "status": "success",
+    "serial": "FGT60FTK00000001",
+    "version": "v7.2.8",
+    "build": 1639
+  },
+  "/monitor/system/resource/usage": {
+    "http_method": "GET",
+    "results": {
+      "cpu": [
+        {
+          "current": 4,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 4],
+                [1796637600000, 4]
+              ],
+              "max": 4,
+              "min": 4,
+              "average": 4,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ],
+      "mem": [
+        {
+          "current": 58,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 58],
+                [1796637600000, 58]
+              ],
+              "max": 58,
+              "min": 58,
+              "average": 58,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ],
+      "disk": [
+        {
+          "current": 3,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 3],
+                [1796637600000, 3]
+              ],
+              "max": 3,
+              "min": 3,
+              "average": 3,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ],
+      "session": [
+        {
+          "current": 312,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 312],
+                [1796637600000, 312]
+              ],
+              "max": 312,
+              "min": 312,
+              "average": 312,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ],
+      "setuprate": [
+        {
+          "current": 12,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 12],
+                [1796637600000, 12]
+              ],
+              "max": 12,
+              "min": 12,
+              "average": 12,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ],
+      "disk_lograte": [
+        {
+          "current": 0,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 0],
+                [1796637600000, 0]
+              ],
+              "max": 0,
+              "min": 0,
+              "average": 0,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ]
+    },
+    "vdom": "root",
+    "path": "system",
+    "name": "resource",
+    "action": "usage",
+    "status": "success",
+    "serial": "FGT60FTK00000001",
+    "version": "v7.2.8",
+    "build": 1639
+  },
+  "/monitor/user/device/query": {
+    "http_method": "GET",
+    "results": [
+      {
+        "ipv4_address": "192.0.2.21",
+        "mac": "00:00:5e:00:53:21",
+        "hardware_vendor": "Apple",
+        "hardware_family": "iPhone",
+        "hardware_type": "Mobile",
+        "os_name": "iOS",
+        "hostname": "iPhone-de-Alice",
+        "last_seen": 1796637588,
+        "host_src": "dhcp",
+        "detected_interface": "internal",
+        "is_online": true,
+        "is_master_device": true,
+        "master_mac": "00:00:5e:00:53:21",
+        "is_detected_interface_role_wan": false,
+        "is_fortiguard_src": false,
+        "online_interfaces": ["internal"],
+        "dhcp_lease_status": "leased",
+        "dhcp_lease_expire": 1796641200,
+        "dhcp_lease_reserved": false,
+        "dhcp_server_id": 1
+      },
+      {
+        "ipv4_address": "192.0.2.22",
+        "mac": "00:00:5e:00:53:22",
+        "hardware_vendor": "Dell",
+        "hardware_type": "Computer",
+        "os_name": "Windows",
+        "os_version": "11",
+        "hostname": "LAPTOP-BOB",
+        "last_seen": 1796637560,
+        "host_src": "dhcp",
+        "detected_interface": "internal",
+        "is_online": true,
+        "is_master_device": true,
+        "master_mac": "00:00:5e:00:53:22",
+        "is_detected_interface_role_wan": false,
+        "online_interfaces": ["internal"]
+      },
+      {
+        "mac": "00:00:5e:00:53:2a",
+        "last_seen": 1796637560,
+        "detected_interface": "wifi",
+        "is_online": true,
+        "is_master_device": false,
+        "master_mac": "00:00:5e:00:53:22",
+        "is_detected_interface_role_wan": false
+      },
+      {
+        "ipv4_address": "192.0.2.30",
+        "mac": "00:00:5e:00:53:30",
+        "hardware_vendor": "Samsung",
+        "hardware_type": "TV",
+        "hostname": "Living-room-TV",
+        "last_seen": 1796630400,
+        "host_src": "dhcp",
+        "detected_interface": "internal",
+        "is_online": false,
+        "is_master_device": true,
+        "master_mac": "00:00:5e:00:53:30",
+        "is_detected_interface_role_wan": false
+      },
+      {
+        "ipv4_address": "192.0.2.41",
+        "mac": "00:00:5e:00:53:41",
+        "hardware_vendor": "Espressif",
+        "last_seen": 1796637575,
+        "detected_interface": "iot",
+        "is_online": true,
+        "is_master_device": true,
+        "master_mac": "00:00:5e:00:53:41",
+        "is_detected_interface_role_wan": false
+      },
+      {
+        "ipv4_address": "198.51.100.1",
+        "mac": "00:00:5e:00:53:01",
+        "hardware_vendor": "Sagemcom",
+        "last_seen": 1796637595,
+        "detected_interface": "wan1",
+        "is_online": true,
+        "is_master_device": true,
+        "master_mac": "00:00:5e:00:53:01",
+        "is_detected_interface_role_wan": true
+      }
+    ],
+    "vdom": "root",
+    "path": "user",
+    "name": "device",
+    "action": "query",
+    "status": "success",
+    "serial": "FGT60FTK00000001",
+    "version": "v7.2.8",
+    "build": 1639
+  }
+}

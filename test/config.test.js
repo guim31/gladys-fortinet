@@ -1,33 +1,55 @@
+// -----------------------------------------------------------------------------
+// Normalization of the configuration.
+// -----------------------------------------------------------------------------
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeConfig, DEFAULT_CONFIG } from '../src/config.js';
+import { DEFAULT_CONFIG, displayUrl, normalizeConfig, parseTarget } from '../src/config.js';
 
-test('normalizeConfig returns the defaults when called with no argument', () => {
-  assert.deepEqual(normalizeConfig(), DEFAULT_CONFIG);
+test('defaults', () => {
+  const config = normalizeConfig({});
+  assert.equal(config.target, null);
+  assert.equal(config.pollIntervalMs, 30_000);
+  assert.equal(config.awayDelayMs, 5 * 60_000);
+  assert.equal(config.language, 'fr');
+  assert.equal(config.allowSelfSigned, DEFAULT_CONFIG.allow_self_signed);
+  assert.equal(config.vdom, '');
 });
 
-test('normalizeConfig keeps user values over the defaults', () => {
-  const config = normalizeConfig({ latitude: 45.5, longitude: -73.6, unit: 'fahrenheit' });
-  assert.equal(config.latitude, 45.5);
-  assert.equal(config.longitude, -73.6);
-  assert.equal(config.unit, 'fahrenheit');
+test('addresses: bare, with scheme, with port, IPv6, refused', () => {
+  assert.deepEqual(parseTarget('192.0.2.1'), { protocol: 'https:', host: '192.0.2.1', port: null });
+  assert.deepEqual(parseTarget('192.0.2.1', 8443), {
+    protocol: 'https:',
+    host: '192.0.2.1',
+    port: 8443,
+  });
+  assert.deepEqual(parseTarget('https://fw.example:10443/login', 8443).port, 10443);
+  assert.deepEqual(parseTarget('https://fw.example:443', 8443).port, null, 'typed :443 wins');
+  assert.deepEqual(parseTarget('http://192.0.2.1', 443).protocol, 'http:');
+  assert.equal(displayUrl(parseTarget('[2001:db8::1]', 8443)), 'https://[2001:db8::1]:8443');
+  assert.equal(parseTarget('ftp://192.0.2.1'), null);
+  assert.equal(parseTarget('https://admin:pw@192.0.2.1'), null);
+  assert.equal(parseTarget(''), null);
 });
 
-test('normalizeConfig coerces numeric strings coming from a form', () => {
-  const config = normalizeConfig({ latitude: '48.8', longitude: '2.3', poll_frequency: '600' });
-  assert.equal(config.latitude, 48.8);
-  assert.equal(config.longitude, 2.3);
-  assert.equal(config.poll_frequency, 600);
-  assert.equal(typeof config.poll_frequency, 'number');
-});
-
-test('normalizeConfig falls back to the default for a missing numeric field', () => {
-  const config = normalizeConfig({ unit: 'celsius' });
-  assert.equal(config.poll_frequency, DEFAULT_CONFIG.poll_frequency);
-});
-
-test('GLADYS_PREFER_LOCAL defaults to true and only an explicit false disables it', () => {
-  assert.equal(normalizeConfig().GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: true }).GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: false }).GLADYS_PREFER_LOCAL, false);
+test('numbers from strings, bounds, VDOM names, token trimmed', () => {
+  const config = normalizeConfig({
+    host: '192.0.2.1',
+    port: '8443',
+    away_delay: '2,6',
+    poll_interval: 10,
+    vdom: ' guests ',
+    api_token: '  abc  ',
+    allow_self_signed: 'true',
+  });
+  assert.equal(config.target.port, 8443);
+  assert.equal(config.awayDelayMs, 3 * 60_000);
+  assert.equal(config.pollIntervalMs, 10_000);
+  assert.equal(config.vdom, 'guests');
+  assert.equal(config.token, 'abc');
+  assert.equal(config.allowSelfSigned, true);
+  assert.equal(normalizeConfig({ away_delay: 999 }).awayDelayMs, 60 * 60_000);
+  assert.equal(normalizeConfig({ port: 0 }).target, null);
+  assert.equal(normalizeConfig({ vdom: 'a b' }).invalidVdom, true);
+  assert.equal(normalizeConfig({ poll_interval: '7' }).pollIntervalMs, 30_000);
 });

@@ -1,0 +1,180 @@
+{
+  "/monitor/system/status": {
+    "http_method": "GET",
+    "results": {
+      "model_name": "FortiGate",
+      "model_number": "60E",
+      "model": "FGT60E",
+      "hostname": "FG60E-OFFICE"
+    },
+    "vdom": "root",
+    "path": "system",
+    "name": "status",
+    "action": "",
+    "status": "success",
+    "serial": "FGT60E0000000002",
+    "version": "v6.2.15",
+    "build": 1378
+  },
+  "/monitor/system/resource/usage": {
+    "http_method": "GET",
+    "results": {
+      "cpu": [
+        {
+          "current": 11,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 11],
+                [1796637600000, 11]
+              ],
+              "max": 11,
+              "min": 11,
+              "average": 11,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ],
+      "mem": [
+        {
+          "current": 43,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 43],
+                [1796637600000, 43]
+              ],
+              "max": 43,
+              "min": 43,
+              "average": 43,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ],
+      "disk": [
+        {
+          "current": 3,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 3],
+                [1796637600000, 3]
+              ],
+              "max": 3,
+              "min": 3,
+              "average": 3,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ],
+      "session": [
+        {
+          "current": 1048,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 1048],
+                [1796637600000, 1048]
+              ],
+              "max": 1048,
+              "min": 1048,
+              "average": 1048,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ],
+      "setuprate": [
+        {
+          "current": 12,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 12],
+                [1796637600000, 12]
+              ],
+              "max": 12,
+              "min": 12,
+              "average": 12,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ],
+      "disk_lograte": [
+        {
+          "current": 0,
+          "historical": {
+            "1-min": {
+              "values": [
+                [1796637540000, 0],
+                [1796637600000, 0]
+              ],
+              "max": 0,
+              "min": 0,
+              "average": 0,
+              "start": 1796637540000,
+              "end": 1796637600000
+            }
+          }
+        }
+      ]
+    },
+    "vdom": "root",
+    "path": "system",
+    "name": "resource",
+    "action": "usage",
+    "status": "success",
+    "serial": "FGT60E0000000002",
+    "version": "v6.2.15",
+    "build": 1378
+  },
+  "/monitor/user/device/select": {
+    "http_method": "GET",
+    "results": [
+      {
+        "mac": "00:00:5e:00:53:61",
+        "ipv4_address": "192.0.2.61",
+        "hardware_vendor": "Google",
+        "os_name": "Android",
+        "host_name": "Pixel-Carol",
+        "last_seen": 35,
+        "type": "Android Phone",
+        "detected_interface": "lan",
+        "is_fortiguard_src": false
+      },
+      {
+        "mac": "00:00:5e:00:53:62",
+        "ipv4_address": "192.0.2.62",
+        "hardware_vendor": "HP",
+        "host_name": "printer",
+        "last_seen": 2400,
+        "type": "Printer",
+        "detected_interface": "lan"
+      },
+      {
+        "mac": "00:00:5e:00:53:63",
+        "ipv4_address": "192.0.2.63",
+        "os_name": "Linux",
+        "last_seen": 95,
+        "detected_interface": "dmz"
+      }
+    ],
+    "vdom": "root",
+    "path": "user",
+    "name": "device",
+    "action": "select",
+    "status": "success",
+    "serial": "FGT60E0000000002",
+    "version": "v6.2.15",
+    "build": 1378
+  }
+}
