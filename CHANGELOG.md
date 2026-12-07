@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-07
+
 ### Added
 
 - Presence of the network devices seen by a Fortinet FortiGate (FortiOS 6.x and
@@ -24,4 +26,5 @@ the notes of the version's GitHub Release.
 - "Test the connection" action, configuration and documentation in English,
   French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-fortinet/commits/main
+[Unreleased]: https://github.com/guim31/gladys-fortinet/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-fortinet/releases/tag/v1.0.0
