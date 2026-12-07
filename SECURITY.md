@@ -30,6 +30,22 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration holds:
+
+- the API token of a FortiOS REST API administrator, stored by Gladys in the
+  configuration of the integration (a `secret` field), sent only to the
+  FortiGate, in the `Authorization: Bearer` header, and never logged. Give it
+  a read-only access profile and restrict its trusted hosts to Gladys;
+- under `/data`, a single file (`fortinet-state.json`) with the MAC addresses
+  already seen on the network and when, so that "Unknown device connected"
+  does not fire again after a restart.
+
+Network: HTTPS GET requests to the address of the FortiGate typed in the
+configuration, nothing else (no cloud, no other host). Accepting a
+self-signed certificate is an option, off by default; plain HTTP is possible
+when typed explicitly, and the connection test then warns that the token
+travels unencrypted.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and FortiOS and the FortiGate the integration talks to.

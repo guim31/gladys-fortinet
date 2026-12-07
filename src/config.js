@@ -1,45 +1,131 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
-//
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// Integration configuration: defaults (they mirror the `default` values of the
+// manifest `config_schema`, see test/manifest.test.js) and normalization, so
+// the rest of the code never deals with strings, blanks or `undefined`.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+export const LANGUAGES = ['en', 'fr', 'de', 'es'];
+
+// Reading intervals offered in the configuration, in seconds.
+export const POLL_INTERVALS = ['10', '15', '30', '60'];
+
+export const MAX_AWAY_DELAY_MINUTES = 60;
+export const DEFAULT_PORT = 443;
+
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  host: '',
+  port: DEFAULT_PORT,
+  api_token: '',
+  allow_self_signed: false,
+  vdom: '',
+  poll_interval: '30',
+  away_delay: 5,
+  language: 'fr',
 };
 
 /**
- * Merge the user config with the defaults.
- * @param {Record<string, unknown>} raw config returned by the SDK
+ * Parse the address typed by the user: a bare address (`192.0.2.1`,
+ * `fw.example.lan`), or a URL of the admin interface
+ * (`https://192.0.2.1:8443/`), whose port then wins over the port field.
+ * HTTPS unless `http://` is typed. The path is dropped: the REST API always
+ * lives under `/api/v2`.
+ * @param {unknown} raw
+ * @param {number} port the port field
+ * @returns {{ protocol: 'https:'|'http:', host: string, port: number|null }|null} null when unusable
+ */
+export function parseTarget(raw, port = DEFAULT_PORT) {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const typed = raw.trim();
+  if (!typed) {
+    return null;
+  }
+  const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(typed);
+  let url;
+  try {
+    url = new URL(hasScheme ? typed : `https://${typed}`);
+  } catch {
+    return null;
+  }
+  if (!['https:', 'http:'].includes(url.protocol)) {
+    return null;
+  }
+  // Credentials in the address would end up in the logs and the device params.
+  if (!url.hostname || url.username || url.password) {
+    return null;
+  }
+  const defaultPort = url.protocol === 'https:' ? 443 : 80;
+  // `new URL` drops the default port of the scheme: an explicit ":443" reads as none.
+  const explicitPort = url.port ? Number(url.port) : /:\d+(\/|$)/.test(typed) ? defaultPort : null;
+  const chosen = explicitPort ?? port;
+  return {
+    protocol: url.protocol,
+    host: url.hostname.replace(/^\[(.*)\]$/, '$1'),
+    port: chosen === defaultPort ? null : chosen,
+  };
+}
+
+/** The address as shown to the user: never anything but scheme, host and port. */
+export function displayUrl(target) {
+  if (!target) {
+    return '';
+  }
+  const host = target.host.includes(':') ? `[${target.host}]` : target.host;
+  return `${target.protocol}//${host}${target.port ? `:${target.port}` : ''}`;
+}
+
+const toBoolean = (value, fallback) => {
+  if (value === true || value === 'true') {
+    return true;
+  }
+  if (value === false || value === 'false') {
+    return false;
+  }
+  return fallback;
+};
+
+/** A number field: a number, a numeric string, or empty (the default). */
+const toInteger = (value, fallback, min, max) => {
+  const n = typeof value === 'string' ? Number(value.trim().replace(',', '.')) : value;
+  if (
+    typeof n !== 'number' ||
+    !Number.isFinite(n) ||
+    (typeof value === 'string' && !value.trim())
+  ) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, Math.round(n)));
+};
+
+/**
+ * @param {Record<string, unknown>} raw the configuration returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const text = (key) => (typeof source[key] === 'string' ? source[key].trim() : '');
+  const pick = (key, list) => {
+    const value = source[key] === undefined || source[key] === null ? '' : String(source[key]);
+    return list.includes(value) ? value : DEFAULT_CONFIG[key];
+  };
+
+  const port = toInteger(source.port, DEFAULT_PORT, 1, 65_535);
+  const typedHost = text('host');
+  const target = parseTarget(typedHost, port);
+  // A VDOM name: letters, digits, "_", "-", "." (FortiOS allows 31 characters).
+  const vdom = text('vdom');
+
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    target,
+    invalidHost: typedHost !== '' && target === null,
+    // A token copied from FortiOS may carry spaces around it, never inside.
+    token: text('api_token'),
+    allowSelfSigned: toBoolean(source.allow_self_signed, DEFAULT_CONFIG.allow_self_signed),
+    vdom: /^[\w.-]{1,31}$/.test(vdom) ? vdom : '',
+    invalidVdom: vdom !== '' && !/^[\w.-]{1,31}$/.test(vdom),
+    pollIntervalMs: Number(pick('poll_interval', POLL_INTERVALS)) * 1000,
+    awayDelayMs:
+      toInteger(source.away_delay, DEFAULT_CONFIG.away_delay, 0, MAX_AWAY_DELAY_MINUTES) * 60_000,
+    language: LANGUAGES.includes(source.language) ? source.language : DEFAULT_CONFIG.language,
   };
 }

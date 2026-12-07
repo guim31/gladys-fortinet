@@ -32,15 +32,22 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+src/app.js                        registers every SDK handler, returns the hub (tests use it too)
+src/hub.js                        the FortiGate hub: timer, reading, presence, states, events, report
+src/fortios/http.js               node:https request (self-signed certificate per request)
+src/fortios/client.js             FortiOS REST client: Bearer token, VDOM, envelope, GET only
+src/fortios/errors.js             error kinds (unreachable, tls, no_api, auth, permission...)
+src/fortios/model.js              readers of status, resource usage, device inventory (6.x and 7.x)
+src/devices.js                    Gladys devices: the FortiGate, one per followed client
+src/presence.js                   presence tracker with departure delay
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
 src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/texts.js                      four-language messages, ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+src/store.js                      /data/fortinet-state.json (MAC addresses already seen)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/                             node --test, against the SDK's fake Gladys and test/helpers/fakeFortigate.js
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +266,20 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## FortiOS (cette intégration)
+
+- **API** : REST de FortiOS, `GET /api/v2/monitor/system/status` (série et version dans l'enveloppe, pas dans
+  `results`), `/monitor/system/resource/usage` (`results.cpu[0].current`, `mem`, `session`) et l'inventaire des
+  appareils : `/monitor/user/device/query` (6.4+, 7.x : `master_mac`, `is_online`, `last_seen` en temps Unix,
+  `is_detected_interface_role_wan`) ou, s'il répond 404, `/monitor/user/device/select` (6.0/6.2 : `last_seen` est
+  un âge en secondes, pas de `is_online` ; en ligne si vu il y a moins de 180 s, règle de Home Assistant). Jeton
+  en `Authorization: Bearer`, VDOM en paramètre `vdom`. Lecture seule : GET uniquement.
+- **Erreurs** : 401 = jeton faux **ou** adresse hors des « Trusted Hosts » (FortiOS ne distingue pas) ; 403 =
+  profil d'accès ; 404 = point d'accès absent ou VDOM inconnu. Un jeton refusé n'est retenté que toutes les
+  5 minutes (verrouillage des connexions de FortiOS).
+- **Identités** : le FortiGate par son numéro de série, un client par sa MAC (la `master_mac` en 7.x).
+- **« Vu pour la dernière fois »** : texte publié par pas de 10 minutes tant que l'appareil est présent (sinon un
+  état par lecture et par appareil), minute exacte une fois absent.
+- **Développé sans matériel** : les fixtures `test/fixtures/fortios/` sont construites d'après la documentation
+  et l'intégration Home Assistant, pas capturées sur un vrai FortiGate.

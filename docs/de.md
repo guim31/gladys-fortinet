@@ -1,0 +1,197 @@
+# Fortinet FortiGate
+
+Verfolge deine [FortiGate](https://www.fortinet.com/products/next-generation-firewall)-Firewall
+aus Gladys, über dein lokales Netzwerk: Erfahre anhand der Geräte, die das
+FortiGate sieht, wer zu Hause ist, behalte CPU, Speicher und Sitzungen im
+Blick und lass dich benachrichtigen, wenn ein unbekanntes Gerät dem Netzwerk
+beitritt oder das FortiGate nicht mehr antwortet. Nur lesend: Die Integration
+ändert nie etwas am FortiGate.
+
+> **Ohne die Hardware entwickelt: Feedback willkommen.** Diese Integration
+> wurde anhand der dokumentierten Antworten der FortiOS-REST-API (FortiOS 6.x
+> und 7.x) gebaut und getestet, nicht an einem echten FortiGate. Wenn etwas
+> nicht wie beschrieben funktioniert, sag es im
+> [Gladys-Forum](https://community.gladysassistant.com) oder in den
+> [Issues](https://github.com/guim31/gladys-fortinet/issues).
+
+Diese Integration ist nicht mit Fortinet verbunden. Fortinet, FortiGate und
+FortiOS sind Marken von Fortinet, Inc.
+
+## Was du brauchst
+
+- Gladys Assistant 5.1.0 oder neuer.
+- Ein FortiGate (oder FortiWiFi) mit FortiOS 6.x oder 7.x, von Gladys aus
+  über seinen HTTPS-Verwaltungsport erreichbar.
+- Das Token eines **REST-API-Administrators** mit einem schreibgeschützten
+  Zugriffsprofil.
+- Für die Anwesenheit: die **Geräteerkennung** auf den LAN-Schnittstellen
+  (auf dem LAN der meisten Modelle standardmäßig aktiv): Die Integration liest
+  das Geräteinventar von FortiOS (Dashboard → Assets / Device Inventory).
+
+## Einrichtung
+
+### Ein schreibgeschütztes Zugriffsprofil
+
+In FortiOS **System → Admin Profiles → Create New**: Gib ihm einen Namen (zum
+Beispiel `gladys-read`) und setze alle Rechte auf **Read**, oder mindestens
+**System** und **User & Device**. **None** überall sonst ist in Ordnung.
+
+### Der REST-API-Administrator
+
+**System → Administrators → Create New → REST API Admin**:
+
+- **Administrator profile**: das schreibgeschützte Profil von oben;
+- **Trusted Hosts**: die IP-Adresse des Rechners, auf dem Gladys läuft (zum
+  Beispiel `192.168.1.20/32`). FortiOS lehnt das Token von jeder anderen
+  Adresse ab;
+- **Virtual domains** (nur mit VDOMs): die zu lesende VDOM.
+
+FortiOS zeigt das API-Token **ein einziges Mal** an, wenn du auf OK klickst:
+Kopiere es.
+
+### Die Konfiguration
+
+In Gladys **Integrationen → Fortinet FortiGate → Konfiguration**:
+
+- **Adresse des FortiGate**: seine lokale IP-Adresse oder sein Hostname, etwa
+  `192.168.1.99`. HTTPS wird verwendet, außer du gibst `http://` ein. Eine
+  ganze URL mit Port, etwa `https://192.168.1.99:8443`, funktioniert auch.
+- **HTTPS-Port**: der Port der Verwaltungsoberfläche (`admin-sport`), 443,
+  sofern du ihn nicht geändert hast.
+- **API-Token**: das oben kopierte Token.
+- **Selbstsigniertes Zertifikat akzeptieren**: Aktiviere es, außer du hast ein
+  Zertifikat installiert, dem Gladys vertraut: Ein FortiGate liefert seine
+  Verwaltungsoberfläche mit seinem eigenen Werkszertifikat aus, das Gladys
+  nicht prüfen kann.
+- **VDOM**: nur mit virtuellen Domänen, die VDOM, deren Geräte gelesen
+  werden. Leer: die Standard-VDOM des Administrators.
+- **Aktualisierungsintervall**: 10 Sekunden bis 1 Minute (standardmäßig 30
+  Sekunden).
+- **Abwesenheitsverzögerung (Minuten)**: siehe die Anwesenheitssensoren
+  unten.
+- **Sprache der Namen**: die Sprache der Geräte- und Funktionsnamen, beim
+  Hinzufügen eines Geräts zu Gladys festgelegt.
+
+Dann **Verbindung testen**: Es liest das FortiGate und zeigt sein Modell und
+seine FortiOS-Version, wie viele Geräte seines Inventars online sind und was
+das Token nicht lesen darf. Öffne danach den Tab **Entdecken**.
+
+## Die Geräte
+
+Alle Geräte sind nur lesend und kommen aus dem Tab **Entdecken**.
+
+### Das FortiGate
+
+- **CPU-Auslastung** und **Belegter Speicher**, in %;
+- **Aktive Sitzungen**: die Anzahl der Sitzungen in der Sitzungstabelle;
+- **FortiOS-Version**, mit der Build-Nummer.
+
+### Anwesenheitssensoren
+
+Der Tab „Entdecken“ listet das Geräteinventar des FortiGate, Online-Geräte
+zuerst. Füge die zu verfolgenden hinzu (vor allem Handys): Jedes wird ein
+Gerät mit:
+
+- **Anwesenheit**: anwesend, solange FortiOS das Gerät online sieht,
+  abwesend, sobald es länger als die **Abwesenheitsverzögerung (Minuten)**
+  offline ist (standardmäßig 5 Minuten: Ein schlafendes Handy verlässt das
+  WLAN für einige Minuten);
+- **IP-Adresse** und **Schnittstelle**: die letzten, die FortiOS gemeldet hat;
+- **Zuletzt gesehen**: wann das Gerät zuletzt online gesehen wurde, in
+  Ortszeit. Solange das Gerät anwesend ist, rückt der Wert in Schritten von
+  10 Minuten vor; sobald es abwesend ist, zeigt er die genaue Minute, in der
+  es zuletzt gesehen wurde.
+
+Ein Gerät wird über seine MAC-Adresse erkannt. FortiOS 7.x fasst die
+Adressen eines Geräts (zum Beispiel WLAN und Kabel) unter einer Haupt-MAC
+zusammen: Die Integration verfolgt diese. Ein Handy mit **privater
+WLAN-Adresse** zeigt pro Netzwerk eine andere MAC und mit der Zeit manchmal
+eine neue: Schalte die private Adresse für dein Heimnetz aus.
+
+## Dashboard
+
+Zwei Widgets:
+
+- **FortiGate**: CPU, Speicher und Sitzungen, dann die FortiOS-Version, das
+  Modell und die Geräte online. Die Einstellung **Version, Modell und Geräte
+  online anzeigen** blendet den zweiten Teil aus.
+- **Anwesende Geräte**: die verfolgten Geräte, anwesende zuerst, mit der Zeit
+  seit dem Weggang der abwesenden. Die Einstellung **Anzeigen** bietet **Alle
+  verfolgten Geräte** oder **Nur anwesende Geräte**.
+
+## Szenen
+
+### Auslöser
+
+- **Unbekanntes Gerät verbunden**: Eine noch nie gesehene MAC-Adresse
+  erscheint online im Geräteinventar. Die erste Abfrage lernt das Netzwerk,
+  wie es ist, ohne auszulösen. Filter: **Schnittstelle (leer: beliebig)** (der
+  Name, den FortiOS vergibt, etwa `internal`, `lan` oder `wifi`). Variablen:
+  **MAC-Adresse**, **IP-Adresse**, **Hostname**, **Schnittstelle**.
+- **FortiGate nicht erreichbar**: Das FortiGate antwortet nicht mehr, zwei
+  Abfragen in Folge (Stromausfall, Neustart, Netzwerkproblem). Variable:
+  **Grund**. Er löst nur für ein FortiGate aus, das vorher geantwortet hat,
+  und nicht bei einem abgelehnten Token.
+- **FortiGate wieder erreichbar**: Es antwortet wieder. Variable: **Ausfall
+  (Minuten)**.
+
+### Aktionen
+
+- **Wer ist da (FortiGate)**: liest das FortiGate jetzt und gibt **Anwesende
+  Geräte** (wie viele verfolgte Geräte anwesend sind) und **Namen der
+  anwesenden Geräte** (ihre Namen in Gladys, durch Kommas getrennt) zurück.
+  Die Aktion schlägt fehl, wenn kein Gerät verfolgt wird oder das FortiGate nicht
+  gelesen werden kann.
+
+### Szenen-Ideen
+
+- Jeden Abend um 22 Uhr **Wer ist da (FortiGate)**, dann, wenn **Anwesende
+  Geräte** 0 ist, die Alarmanlage scharf schalten.
+- **Unbekanntes Gerät verbunden** auf der Gäste-Schnittstelle: eine Nachricht
+  mit dem **Hostname** und der **IP-Adresse** senden.
+- **FortiGate nicht erreichbar**: eine Lampe rot schalten oder eine Nachricht
+  über einen Kanal senden, der nicht von dieser Firewall abhängt.
+
+## Wie oft das FortiGate gelesen wird
+
+Jede Abfrage macht drei GET-Anfragen (Systemstatus, Ressourcennutzung,
+Geräteinventar), im **Aktualisierungsintervall**. Gladys fragt die Geräte
+nicht ab: Die Integration liest das FortiGate mit ihrem eigenen Timer und
+sendet nur die Werte, die sich geändert haben (und jeden Wert alle paar
+Stunden erneut, damit Gladys ihn nie als veraltet anzeigt). Ein abgelehntes
+Token wird nur alle 5 Minuten erneut versucht, damit der Anmeldeschutz von
+FortiOS die Adresse von Gladys nicht sperrt.
+
+## Fehlerbehebung
+
+- **Das FortiGate antwortet nicht**: Prüfe die Adresse und den
+  **HTTPS-Port** und ob der HTTPS-Verwaltungszugriff auf der Schnittstelle
+  aktiv ist, die Gladys erreicht.
+- **Zertifikat abgelehnt**: Aktiviere **Selbstsigniertes Zertifikat
+  akzeptieren**.
+- **Token abgelehnt**: Das Token ist falsch, oder die Adresse von Gladys steht
+  nicht in den **Trusted Hosts** des REST-API-Administrators (FortiOS
+  antwortet in beiden Fällen gleich).
+- **Es fehlt ein Leserecht**: Das Zugriffsprofil braucht **Read** auf
+  **System** und **User & Device**. Ohne **User & Device** wird das FortiGate
+  gelesen, die Anwesenheit aber nicht.
+- **Nicht gefunden: Prüfe den VDOM-Namen**: Die **VDOM** existiert nicht, oder
+  der Administrator gehört nicht zu ihr.
+- **Kein Gerät im Tab „Entdecken“**: Aktiviere die Geräteerkennung auf den
+  LAN-Schnittstellen (Network → Interfaces → die Schnittstelle → **Device
+  detection**).
+
+## Grenzen
+
+- Nur lesend: Die Integration sendet nie etwas anderes als GET-Anfragen.
+- Die Anwesenheit hängt von der Geräteerkennung von FortiOS ab: Ein Gerät,
+  das nie über das FortiGate kommuniziert (gleicher Switch, kein gerouteter
+  Verkehr), kann offline erscheinen.
+- FortiOS 6.0 und 6.2 haben kein Online-Kennzeichen: Ein Gerät gilt als
+  online, wenn es vor weniger als 3 Minuten gesehen wurde (wie in der Home
+  Assistant-Integration).
+- Ein FortiGate pro Integration. FortiManager und FortiCloud werden nicht
+  genutzt.
+- Entwickelt anhand der FortiOS-Dokumentation und der
+  [Home Assistant-Integration](https://www.home-assistant.io/integrations/fortios/),
+  ohne echtes FortiGate.

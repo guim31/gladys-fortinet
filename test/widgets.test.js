@@ -1,77 +1,88 @@
+// -----------------------------------------------------------------------------
+// The dashboard widgets: valid for the core (budget, vocabulary), in every
+// state (not configured, waiting, reachable, unreachable), with the names
+// given in Gladys and the setting that hides the details.
+// -----------------------------------------------------------------------------
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { shortDuration } from '../src/widgets.js';
+import { baseConfig, createAll, createWorld, later } from './helpers/world.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+async function world(t, options) {
+  const w = await createWorld(options);
+  t.after(() => w.app.stop());
+  return w;
+}
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+async function content(w, key, settings = {}, language = 'en') {
+  const ack = await w.fake.widgetGet(key, { settings, language });
+  assert.equal(ack.success, true, ack.error);
+  const { content: result } = ack.data;
+  assert.deepEqual(validateWidgetContent(result), [], JSON.stringify(result));
+  assert.ok(result.components.length <= 8);
+  assert.ok(result.components.filter((c) => c.type === 'text').length <= 2);
+  return result;
+}
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
-  }
-});
-
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+test('fortigate widget: figures, details, and the setting that hides them', async (t) => {
+  const w = await world(t);
+  let c = await content(w, 'fortigate');
+  assert.deepEqual(
+    c.components.map((x) => x.value ?? x.type),
+    [4, 58, 312, 'status'],
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
-});
-
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
-});
-
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
+  assert.deepEqual(
+    c.components[3].items.map((i) => i.value),
+    ['7.2.8 build1639', 'FortiGate 60F', '3 / 4'],
   );
+  c = await content(w, 'fortigate', { show_details: false });
+  assert.equal(c.components.length, 3);
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('fortigate widget: unreachable, unconfigured, in French', async (t) => {
+  const w = await world(t);
+  w.fortigate.goOffline();
+  await later(w, 1);
+  let c = await content(w, 'fortigate', {}, 'fr');
+  assert.match(c.components[0].text, /ne répond pas/);
+  assert.equal(c.components[1].items[0].value, 'Injoignable');
+  await w.fake.configUpdated({ language: 'en' });
+  c = await content(w, 'fortigate');
+  assert.match(c.components[0].text, /Enter the address/);
+});
+
+test('presence widget: present first, away with the time since, filter', async (t) => {
+  const w = await world(t, { config: baseConfig({ away_delay: 0 }) });
+  await createAll(w);
+  w.fortigate.leave('00:00:5E:00:53:22');
+  await later(w, 90);
+  let c = await content(w, 'presence');
+  assert.equal(c.components[0].value, 2);
+  assert.equal(c.components[0].unit, '/ 4');
+  const items = c.components[1].items;
+  assert.deepEqual(
+    items.map((i) => [i.label, i.value]),
+    [
+      ['Device 00:00:5E:00:53:41', 'Present'],
+      ['iPhone-de-Alice', 'Present'],
+      ['LAPTOP-BOB', 'Away · 1 h'],
+      ['Living-room-TV', 'Away'],
+    ],
+  );
+  c = await content(w, 'presence', { show: 'present' });
+  assert.equal(c.components[1].items.length, 2);
+});
+
+test('presence widget: nothing followed yet', async (t) => {
+  const w = await world(t);
+  const c = await content(w, 'presence', {}, 'de');
+  assert.match(c.components[0].text, /Kein Gerät verfolgt/);
+});
+
+test('short durations', () => {
+  assert.equal(shortDuration(59, 'en'), '0 min');
+  assert.equal(shortDuration(3 * 3600, 'fr'), '3 h');
+  assert.equal(shortDuration(26 * 3600, 'fr'), '1 j 2 h');
 });
