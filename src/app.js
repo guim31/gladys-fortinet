@@ -9,7 +9,7 @@ import { normalizeConfig } from './config.js';
 import { FortigateHub } from './hub.js';
 import { SCENE_ACTIONS } from './scenes.js';
 import { Store } from './store.js';
-import { INIT_FAILED } from './texts.js';
+import { ActionFailure, INIT_FAILED, READ_ONLY } from './texts.js';
 import { WIDGETS } from './widgets.js';
 
 const logger = createLogger({ name: 'fortinet-app' });
@@ -50,8 +50,8 @@ export function registerHandlers(gladys, options = {}) {
         await hub.resync(config);
         return;
       }
-      started = true;
       await hub.start(config);
+      started = true;
     } catch (err) {
       logger.error('Initialization failed', err);
       await gladys.setConnectionStatus(false, INIT_FAILED).catch(() => {});
@@ -64,8 +64,8 @@ export function registerHandlers(gladys, options = {}) {
 
   // Read only: no feature can be controlled (see src/devices.js).
   gladys.onSetValue(
-    whenReady(async (_device, feature) => {
-      throw new Error(`Feature ${feature.external_id} cannot be controlled`);
+    whenReady(async () => {
+      throw new ActionFailure(READ_ONLY);
     }),
   );
 

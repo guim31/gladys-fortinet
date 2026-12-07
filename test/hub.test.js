@@ -124,8 +124,16 @@ test('unknown device: learnt on the first reading, fired for a new MAC only, onc
     events.map((e) => e.data),
     [{ mac: '00:00:5E:00:53:99', ip: '192.0.2.99', host_name: 'stranger', interface: 'internal' }],
   );
-  // An offline device that comes back is not unknown... once it has been seen online.
+  // A device of the inventory that was offline at the first reading is known.
   w.fortigate.join(TV);
+  await later(w, 1);
+  assert.equal(w.fake.sceneEvents.filter((e) => e.key === 'unknown_device_connected').length, 1);
+  // A new device listed offline fires once it shows up online.
+  w.fortigate.join('00:00:5E:00:53:97');
+  w.fortigate.leave('00:00:5E:00:53:97');
+  await later(w, 1);
+  assert.equal(w.fake.sceneEvents.filter((e) => e.key === 'unknown_device_connected').length, 1);
+  w.fortigate.join('00:00:5E:00:53:97');
   await later(w, 1);
   assert.equal(w.fake.sceneEvents.filter((e) => e.key === 'unknown_device_connected').length, 2);
 });
@@ -190,6 +198,26 @@ test('no permission on the device inventory: the FortiGate is read, presence is 
   assert.equal(w.fake.discoveredDevices.length, 1, 'the FortiGate only');
   const ack = await w.fake.action('test_connection', {});
   assert.match(ack.data.message.en, /Not readable with this token: \/monitor\/user\/device\/query/);
+});
+
+test('a permission withdrawn later: presence is no longer answered from old data', async (t) => {
+  const fortigate = new FakeFortigate();
+  const w = await world(t, { fortigate });
+  await createAll(w);
+  fortigate.tokens[VALID_TOKEN].denied = ['/monitor/user/device/query'];
+  await later(w, 1);
+  const ack = await w.fake.sceneAction('get_present_devices', {});
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /lacks a read permission/);
+});
+
+test('a command sent to a feature is refused in four languages', async (t) => {
+  const w = await world(t);
+  await createAll(w);
+  const [device] = w.fake.discoveredDevices;
+  const ack = await w.fake.setValue(device, device.features[0], 1);
+  assert.equal(ack.success, false);
+  assert.match(ack.error.fr, /Lecture seule/);
 });
 
 test('the VDOM is sent with every request; an unknown VDOM says so', async (t) => {

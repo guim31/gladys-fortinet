@@ -66,7 +66,7 @@ In Gladys, **Integrations → Fortinet FortiGate → Configuration**:
 - **Language of the names**: the language of the device and feature names,
   set when a device is added to Gladys.
 
-Then **Test the connection**: it reads the FortiGate and shows its model and
+Then **Test the connection**: it reads the FortiGate and shows its name and
 FortiOS version, how many devices of its inventory are online, and what the
 token may not read. Then open the **Discovery** tab.
 

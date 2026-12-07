@@ -72,6 +72,41 @@ test('6.x inventory: online when seen less than 3 minutes ago', () => {
   assert.equal(clients.get('00:00:5E:00:53:63').interface, 'dmz');
 });
 
+test('7.x: a last_seen that is not a Unix time means never, not "now"', () => {
+  const clients = parseDevices(
+    { results: [{ mac: '00:00:5e:00:53:50', is_online: false, last_seen: 0 }] },
+    FIXTURE_TIME,
+  );
+  assert.equal(clients.get('00:00:5E:00:53:50').lastSeenMs, null);
+});
+
+test('merged MACs: the online one gives the address', () => {
+  const clients = parseDevices(
+    {
+      results: [
+        {
+          mac: '00:00:5e:00:53:51',
+          master_mac: '00:00:5e:00:53:50',
+          is_online: false,
+          ipv4_address: '192.0.2.5',
+        },
+        {
+          mac: '00:00:5e:00:53:50',
+          master_mac: '00:00:5e:00:53:50',
+          is_online: true,
+          ipv4_address: '192.0.2.6',
+          os_name: 'iOS',
+        },
+      ],
+    },
+    FIXTURE_TIME,
+  );
+  const client = clients.get('00:00:5E:00:53:50');
+  assert.equal(client.ip, '192.0.2.6');
+  assert.equal(client.os, 'iOS');
+  assert.equal(client.online, true);
+});
+
 test('odd inventories never throw', () => {
   assert.equal(parseDevices(null, 0).size, 0);
   assert.equal(parseDevices({ results: 'x' }, 0).size, 0);

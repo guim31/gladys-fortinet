@@ -139,20 +139,23 @@ export function parseDevices(envelope, nowMs) {
     const lastSeenRaw = number(item.last_seen);
     let lastSeenMs = null;
     let age = null;
+    const hasOnlineFlag = typeof item.is_online === 'boolean';
     if (lastSeenRaw !== null && lastSeenRaw >= 0) {
       if (lastSeenRaw >= UNIX_TIME_FLOOR) {
         lastSeenMs = lastSeenRaw * 1000;
+      } else if (hasOnlineFlag) {
+        // 7.x gives a Unix time: anything smaller means "never", not an age.
+        lastSeenMs = null;
       } else {
         age = lastSeenRaw;
         lastSeenMs = nowMs - lastSeenRaw * 1000;
       }
     }
-    const online =
-      typeof item.is_online === 'boolean'
-        ? item.is_online
-        : age !== null
-          ? age < LEGACY_ONLINE_SECONDS
-          : false;
+    const online = hasOnlineFlag
+      ? item.is_online
+      : age !== null
+        ? age < LEGACY_ONLINE_SECONDS
+        : false;
     const client = {
       mac,
       ip: text(item.ipv4_address) ?? text(item.ip) ?? text(item.ipv6_address),
@@ -168,11 +171,15 @@ export function parseDevices(envelope, nowMs) {
       clients.set(mac, client);
       continue;
     }
-    // Another MAC of the same device: online when one of them is.
+    // Another MAC of the same device: online when one of them is, and the
+    // addresses of the online one win over those of an offline one.
+    const fresher = client.online && !known.online;
+    for (const key of ['ip', 'hostName', 'interface', 'vendor', 'os']) {
+      if (client[key] !== null && (fresher || known[key] === null)) {
+        known[key] = client[key];
+      }
+    }
     known.online ||= client.online;
-    known.ip ??= client.ip;
-    known.hostName ??= client.hostName;
-    known.interface ??= client.interface;
     if (client.lastSeenMs !== null && (known.lastSeenMs ?? 0) < client.lastSeenMs) {
       known.lastSeenMs = client.lastSeenMs;
     }

@@ -72,7 +72,7 @@ Dans Gladys, **Intégrations → Fortinet FortiGate → Configuration** :
 - **Langue des noms** : la langue des noms d'appareils et de fonctionnalités,
   fixés quand un appareil est ajouté à Gladys.
 
-Puis **Tester la connexion** : elle lit le FortiGate et affiche son modèle et
+Puis **Tester la connexion** : elle lit le FortiGate et affiche son nom et
 sa version de FortiOS, combien d'appareils de son inventaire sont en ligne,
 et ce que le jeton ne peut pas lire. Ouvrez ensuite l'onglet **Découverte**.
 

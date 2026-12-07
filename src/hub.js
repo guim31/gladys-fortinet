@@ -67,6 +67,8 @@ export const HUB_TIMINGS = {
   // While a client is present, its "last seen" moves by steps of this length
   // (a new text at every reading would flood Gladys for nothing).
   lastSeenStepMs: 10 * 60_000,
+  // A known MAC seen online again has its date refreshed at most this often.
+  knownRefreshMs: 60 * 60_000,
   // A client seen this long ago leaves the discovery list.
   clientMemoryMs: 7 * 24 * 60 * 60_000,
   readTimeoutMs: 10_000,
@@ -220,8 +222,12 @@ export class FortigateHub {
     }
     this.presence.awayDelayMs = config.awayDelayMs;
     this.discoveryKey = null;
-    await this.pollAll();
-    this.schedulePoll();
+    try {
+      await this.pollAll();
+    } finally {
+      // Whatever happened, the timer keeps reading.
+      this.schedulePoll();
+    }
   }
 
   async stop() {
@@ -445,8 +451,15 @@ export class FortigateHub {
     this.downFired = false;
 
     const widgetsChanged = new Set(wasReachable === true ? [] : Object.values(WIDGET_KEYS));
+    if (this.snapshot.devicesRead !== Boolean(reading.devices)) {
+      widgetsChanged.add(WIDGET_KEYS.PRESENCE);
+    }
+    // Presence is only answered from a fresh inventory (a permission can be withdrawn).
+    this.snapshot.devicesRead = Boolean(reading.devices);
+    if (!reading.devices) {
+      this.snapshot.counts = { online: 0, total: 0 };
+    }
     if (reading.devices) {
-      this.snapshot.devicesRead = true;
       const clients = reading.devices;
       this.lastClients = clients;
       for (const client of clients.values()) {
@@ -481,14 +494,28 @@ export class FortigateHub {
     }
   }
 
-  /** Fire "unknown device connected" for a MAC address never seen online before. */
+  /**
+   * Fire "unknown device connected" for a MAC address that was never in the
+   * inventory of the FortiGate. The first reading learns the whole inventory
+   * (offline devices included: FortiOS keeps days of history), without firing.
+   * Known MACs carry the last time they were seen online, so the oldest
+   * forgotten first are the ones gone for longest.
+   */
   async detectUnknownDevices(clients, now) {
     const known = this.saved.knownMacs;
     let changed = false;
     let fired = 0;
     for (const client of clients.values()) {
-      if (!client.online || client.mac in known) {
+      if (client.mac in known) {
+        // Refreshed at most hourly: the file is not rewritten at every reading.
+        if (client.online && now - known[client.mac] >= this.timings.knownRefreshMs) {
+          known[client.mac] = now;
+          changed = true;
+        }
         continue;
+      }
+      if (this.saved.baselined && !client.online) {
+        continue; // fires when it shows up online
       }
       known[client.mac] = now;
       changed = true;
@@ -512,7 +539,7 @@ export class FortigateHub {
     }
     const macs = Object.keys(known);
     if (macs.length > MAX_KNOWN_MACS) {
-      // The oldest first.
+      // The longest unseen first.
       macs
         .sort((a, b) => known[a] - known[b])
         .slice(0, macs.length - MAX_KNOWN_MACS)
@@ -587,8 +614,9 @@ export class FortigateHub {
 
     // The FortiGate publishes at once; the client list at most every few minutes.
     const structure = JSON.stringify(devices.slice(0, devices.length - clients.length));
+    // The names too: a host name FortiOS learns later renames the proposal.
     const members = clients
-      .map((client) => client.mac)
+      .map((client) => `${client.mac}=${client.hostName ?? ''}`)
       .sort()
       .join(',');
     const key = `${structure}|${members}`;

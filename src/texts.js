@@ -141,6 +141,14 @@ export const REPORT_TEXT = {
   },
 };
 
+// A command sent to a feature (none can be controlled).
+export const READ_ONLY = {
+  en: 'Read only: the FortiGate integration controls nothing.',
+  fr: "Lecture seule : l'intégration FortiGate ne commande rien.",
+  de: 'Nur lesend: Die FortiGate-Integration steuert nichts.',
+  es: 'Solo lectura: la integración FortiGate no controla nada.',
+};
+
 // Errors of the scene action, shown in Gladys.
 export const ACTION_TEXT = {
   noFollowed: {
